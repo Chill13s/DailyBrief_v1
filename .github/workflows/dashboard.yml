@@ -1,9 +1,8 @@
 name: Update Dashboard
 on:
   schedule:
-    # Runs every 30 minutes automatically
     - cron: '*/30 * * * *'
-  workflow_dispatch: # Adds a manual "Run workflow" button
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -17,7 +16,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install requests
-      - run: python build_dashboard.py
+      - env:
+          METLINK_API_KEY: ${{ secrets.METLINK_API_KEY }}
+        run: python build_dashboard.py
       - name: Commit updated dashboard
         run: |
           git config user.name "github-actions[bot]"
