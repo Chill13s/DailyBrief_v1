@@ -108,7 +108,7 @@ def get_buses():
 
         params = {
             "stop_id": STOP_ID,
-            "limit": 5
+            "limit": 10
         }
 
         response = requests.get(
