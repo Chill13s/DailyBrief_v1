@@ -1,4 +1,4 @@
-name: Update Dashboard
+name: Update_Dashboard
 on:
   schedule:
     - cron: '21,51 * * * *'
