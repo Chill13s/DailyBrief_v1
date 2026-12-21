@@ -1,7 +1,9 @@
 name: Update Dashboard
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '45 5 * * *'
+      timezone: 'Pacific/Auckland'
+
   workflow_dispatch:
 
 permissions:
