@@ -10,15 +10,12 @@ LAT, LON = -41.328, 174.796
 STOP_ID = "7718"
 
 def get_buses():
-    url = "https://api.opendata.metlink.org.nz/v1/stop-predictions"
+    url = "https://metlink.org.nz"
     headers = {
         "accept": "application/json",
-        "x-api-key": "uEp942AqDm544X86xzCBYadPxsrSseOZ6qSPlofA"
+        "x-api-key": os.environ["METLINK_API_KEY"]
     }
-    params = {
-        "stop_id": STOP_ID,
-        "limit": 5
-    }
+    params = {"stop_id": STOP_ID, "limit": 5}
     try:
         res = requests.get(url, headers=headers, params=params, timeout=10)
         res.raise_for_status()
@@ -38,7 +35,7 @@ def get_buses():
 
 def get_weather_and_surf():
     try:
-        w_url = "https://api.open-meteo.com/v1/forecast"
+        w_url = "https://open-meteo.com"
         w_params = {
             "latitude": LAT,
             "longitude": LON,
