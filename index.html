@@ -8,7 +8,7 @@
 <meta name="viewport"
 content="width=device-width, initial-scale=1.0">
 
-<title>Daily Briefing Dashboard</title>
+<title>Morning Dashboard</title>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 
@@ -30,7 +30,7 @@ body {
 }
 
 .container {
-    max-width: 1000px;
+    max-width: 1050px;
     margin: 0 auto;
 }
 
@@ -49,7 +49,7 @@ header {
 
 h1 {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: 1.6rem;
 }
 
 .updated {
@@ -69,9 +69,8 @@ h1 {
 
 .card {
     background: #1e293b;
-
     border-radius: 10px;
-    padding: 16px;
+    padding: 18px;
 
     border: 1px solid #334155;
 
@@ -85,7 +84,8 @@ h1 {
     color: #38bdf8;
 
     border-bottom: 1px solid #334155;
-    padding-bottom: 8px;
+
+    padding-bottom: 10px;
 }
 
 .card p {
@@ -100,7 +100,7 @@ ul {
 }
 
 li {
-    padding: 8px 0;
+    padding: 10px 0;
 
     border-bottom: 1px solid #334155;
 
@@ -108,7 +108,7 @@ li {
     justify-content: space-between;
     align-items: center;
 
-    gap: 8px;
+    gap: 10px;
 }
 
 li:last-child {
@@ -117,15 +117,23 @@ li:last-child {
 
 .badge {
     background: #0284c7;
-    color: #fff;
+    color: white;
 
-    padding: 2px 8px;
+    padding: 5px 9px;
     border-radius: 6px;
 
     font-weight: bold;
     font-size: 0.85rem;
 
     white-space: nowrap;
+    text-align: center;
+}
+
+.badge small {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: normal;
+    margin-top: 2px;
 }
 
 a {
@@ -141,25 +149,37 @@ a:hover {
 .chart-container {
     position: relative;
     width: 100%;
-    height: 300px;
+    height: 340px;
 }
 
 .chart-description {
     color: #94a3b8;
     font-size: 0.85rem;
-    margin-bottom: 15px;
 }
 
-.chart-error {
-    color: #fca5a5;
-    font-size: 0.9rem;
-}
-
-.forecast-note {
+.note {
     color: #94a3b8;
     font-size: 0.8rem;
     line-height: 1.5;
-    margin-top: 12px;
+}
+
+.link-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.quick-link {
+    display: block;
+    background: #334155;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+.quick-link:hover {
+    background: #475569;
 }
 
 @media (max-width: 600px) {
@@ -173,7 +193,7 @@ a:hover {
     }
 
     .chart-container {
-        height: 260px;
+        height: 300px;
     }
 
     h1 {
@@ -191,51 +211,55 @@ a:hover {
 
 <header>
 
-<h1>Morning Dashboard</h1>
+<h1>Good Morning ☀️</h1>
 
 <span class="updated">
-Updated: Mon 21 Dec 2026, 03:55 PM NZT
+Updated: Mon 21 Dec 2026, 03:57 PM NZT
 </span>
 
 </header>
 
 
-<!-- SUMMARY CARDS -->
+<!-- SUMMARY -->
 
 <div class="grid">
 
 <div class="card">
 
-<h2>Bus Stop 7718</h2>
+<h2>🚌 Bus Stop 7718</h2>
 
 <ul>
-<li><strong>7</strong> &rarr; Wgtn Station<span class='badge'>15:59</span></li>
-<li><strong>7</strong> &rarr; Wgtn Station<span class='badge'>16:13</span></li>
-<li><strong>7</strong> &rarr; Wgtn Station<span class='badge'>16:28</span></li>
-<li><strong>17</strong> &rarr; Wgtn Station<span class='badge'>16:28</span></li>
-<li><strong>7</strong> &rarr; Wgtn Station<span class='badge'>16:43</span></li>
-<li><strong>17</strong> &rarr; Wgtn Station<span class='badge'>16:58</span></li>
-<li><strong>7</strong> &rarr; Wgtn Station<span class='badge'>16:58</span></li>
-<li><strong>7</strong> &rarr; Wgtn Station<span class='badge'>17:12</span></li>
-<li><strong>7</strong> &rarr; Wgtn Station<span class='badge'>17:22</span></li>
-<li><strong>17</strong> &rarr; Wgtn Station<span class='badge'>17:28</span></li>
+<li><span><strong>7</strong> &rarr; Wgtn Station</span><span class='badge'>16:00<small>2 min</small></span></li>
+<li><span><strong>7</strong> &rarr; Wgtn Station</span><span class='badge'>16:13<small>15 min</small></span></li>
+<li><span><strong>7</strong> &rarr; Wgtn Station</span><span class='badge'>16:28<small>30 min</small></span></li>
+<li><span><strong>17</strong> &rarr; Wgtn Station</span><span class='badge'>16:28<small>31 min</small></span></li>
+<li><span><strong>7</strong> &rarr; Wgtn Station</span><span class='badge'>16:43<small>45 min</small></span></li>
+<li><span><strong>17</strong> &rarr; Wgtn Station</span><span class='badge'>16:58<small>60 min</small></span></li>
+<li><span><strong>7</strong> &rarr; Wgtn Station</span><span class='badge'>16:58<small>60 min</small></span></li>
+<li><span><strong>7</strong> &rarr; Wgtn Station</span><span class='badge'>17:12<small>74 min</small></span></li>
+<li><span><strong>7</strong> &rarr; Wgtn Station</span><span class='badge'>17:22<small>84 min</small></span></li>
+<li><span><strong>17</strong> &rarr; Wgtn Station</span><span class='badge'>17:28<small>90 min</small></span></li>
 </ul>
 
-</div>
-
-
-<div class="card">
-
-<h2>Wellington Weather</h2>
-
-<p><strong>Location:</strong> Wellington CBD</p><p><strong>Temp:</strong> 14.0°C to 18.6°C</p><p><strong>Rain:</strong> 0.7 mm</p><p><strong>Max Wind:</strong> 39.9 km/h</p>
+<p class="note">
+Countdowns are calculated when the dashboard updates.
+</p>
 
 </div>
 
 
 <div class="card">
 
-<h2>Lyall Bay Surf</h2>
+<h2>🌦️ Wellington Weather</h2>
+
+<p><strong>Location:</strong> Wellington CBD</p><p><strong>Temperature:</strong> 14.0°C to 18.6°C</p><p><strong>Rain:</strong> 0.7 mm</p><p><strong>Max Wind:</strong> 39.9 km/h</p><p><strong>Sunrise:</strong> 05:44</p><p><strong>Sunset:</strong> 20:53</p>
+
+</div>
+
+
+<div class="card">
+
+<h2>🏄 Lyall Bay Surf</h2>
 
 <p><strong>Location:</strong> Lyall Bay</p><p><strong>Max Wave:</strong> 2.0 m</p><p><strong>Swell:</strong> 1.78 m @ 8.6s</p><p><strong>Swell Direction:</strong> S</p><p><strong>Wind:</strong> NW @ 39.9 km/h (max)</p>
 
@@ -244,67 +268,143 @@ Updated: Mon 21 Dec 2026, 03:55 PM NZT
 </div>
 
 
-<!-- WIND FORECAST -->
+<!-- COMBINED SURF GRAPH -->
 
 <div class="card">
 
-<h2>Lyall Bay | Wind Forecast</h2>
+<h2>Lyall Bay | Surf & Wind Forecast</h2>
 
 <p class="chart-description">
-Hourly wind speed (km/h). Hover or tap to see wind direction.
+Hourly wind speed, swell height and swell period.
+Hover or tap for directions and exact values.
 </p>
 
 <div class="chart-container">
-<canvas id="windChart"></canvas>
-</div>
+
+<canvas id="surfChart"></canvas>
 
 </div>
 
+<p class="note">
+Modelled conditions near Lyall Bay.
+Actual breaking waves may differ.
+</p>
 
-<!-- SWELL FORECAST -->
+</div>
+
+
+<!-- WELLINGTON RAIN GRAPH -->
 
 <div class="card">
 
-<h2>Lyall Bay | Swell Forecast</h2>
+<h2>Wellington | Hourly Rain Forecast</h2>
 
 <p class="chart-description">
-Hourly swell height (m) and swell period (seconds).
-Hover or tap to see swell direction.
+Expected hourly precipitation and probability of rain.
 </p>
 
 <div class="chart-container">
-<canvas id="swellChart"></canvas>
-</div>
 
-<p class="forecast-note">
-Forecasts represent modelled marine conditions near Lyall Bay.
-Actual breaking wave heights may differ.
-</p>
+<canvas id="rainChart"></canvas>
+
+</div>
 
 </div>
 
 
 <!-- NEWS -->
 
+<div class="grid">
+
 <div class="card">
 
-<h2>Top NZ Headlines (RNZ)</h2>
+<h2>📰 New Zealand News</h2>
 
-<ul>
-<li><a href='https://www.rnz.co.nz/life/culture/kapa-haka-icon-miriama-morrison-hare-dies' target='_blank' rel='noopener noreferrer'>Kapa haka icon Miriama Morrison-Hare dies</a></li>
-<li><a href='https://www.rnz.co.nz/news/crime-and-justice/3298161/police-dog-helps-uncover-more-than-1-million-in-cash-in-auckland' target='_blank' rel='noopener noreferrer'>Police dog helps uncover more than $1 million in cash in Auckland</a></li>
-<li><a href='https://www.rnz.co.nz/news/pacific/3297744/saipan-declares-emergency-over-fire-at-island-s-only-landfill' target='_blank' rel='noopener noreferrer'>Saipan declares emergency over fire at island’s only landfill</a></li>
-<li><a href='https://www.rnz.co.nz/news/business/3296175/meridian-gets-consent-for-south-island-solar-farm' target='_blank' rel='noopener noreferrer'>Meridian gets consent for South Island solar farm</a></li>
-<li><a href='https://www.rnz.co.nz/news/health/3296722/millions-of-dollars-worth-of-unapproved-peptides-stopped-at-the-border' target='_blank' rel='noopener noreferrer'>Millions of dollars&#x27; worth of unapproved peptides stopped at the border</a></li>
-</ul>
+<p>
+Catch up on the latest national headlines.
+</p>
+
+<a class="quick-link"
+href="https://www.rnz.co.nz/news/national"
+target="_blank"
+rel="noopener noreferrer">
+RNZ National News ↗
+</a>
 
 </div>
+
+
+<div class="card">
+
+<h2>🌍 World News</h2>
+
+<p>
+International developments and global affairs.
+</p>
+
+<a class="quick-link"
+href="https://www.rnz.co.nz/news/world"
+target="_blank"
+rel="noopener noreferrer">
+RNZ World News ↗
+</a>
+
+</div>
+
+</div>
+
+
+<!-- PROFESSIONAL LINKS -->
+
+<div class="card">
+
+<h2>🚨 Emergency Management & Sector Updates</h2>
+
+<div class="link-grid">
+
+<a class="quick-link"
+href="https://www.civildefence.govt.nz/"
+target="_blank"
+rel="noopener noreferrer">
+NEMA / Civil Defence ↗
+</a>
+
+<a class="quick-link"
+href="https://www.civildefence.govt.nz/about/e-bulletin"
+target="_blank"
+rel="noopener noreferrer">
+NEMA e-Bulletin ↗
+</a>
+
+<a class="quick-link"
+href="https://www.metservice.com/warnings/home"
+target="_blank"
+rel="noopener noreferrer">
+MetService Warnings ↗
+</a>
+
+<a class="quick-link"
+href="https://www.geonet.org.nz/"
+target="_blank"
+rel="noopener noreferrer">
+GeoNet ↗
+</a>
+
+</div>
+
+<p class="note">
+These links lead to authoritative sources.
+They are not live operational alerts within this dashboard.
+</p>
+
+</div>
+
 
 </div>
 
 
 <script id="forecast-data" type="application/json">
-{"times": ["2026-12-21T00:00", "2026-12-21T01:00", "2026-12-21T02:00", "2026-12-21T03:00", "2026-12-21T04:00", "2026-12-21T05:00", "2026-12-21T06:00", "2026-12-21T07:00", "2026-12-21T08:00", "2026-12-21T09:00", "2026-12-21T10:00", "2026-12-21T11:00", "2026-12-21T12:00", "2026-12-21T13:00", "2026-12-21T14:00", "2026-12-21T15:00", "2026-12-21T16:00", "2026-12-21T17:00", "2026-12-21T18:00", "2026-12-21T19:00", "2026-12-21T20:00", "2026-12-21T21:00", "2026-12-21T22:00", "2026-12-21T23:00"], "wind_speed": [38.5, 39.9, 34.9, 33.8, 34.6, 31.7, 28.0, 25.3, 25.1, 22.7, 23.4, 24.4, 18.3, 17.4, 9.8, 4.8, 6.9, 5.4, 2.2, 17.5, 27.5, 21.3, 13.0, 15.3], "wind_direction": [301, 307, 319, 323, 319, 321, 313, 291, 287, 274, 236, 172, 147, 133, 150, 153, 175, 165, 261, 320, 306, 316, 299, 204], "swell_height": [0.66, 0.58, 0.58, 0.58, 0.58, 0.68, 0.76, 0.86, 0.84, 0.8, 0.78, 0.84, 0.88, 0.94, 1.02, 1.1, 1.18, 1.26, 1.36, 1.44, 1.56, 1.66, 1.78, 1.72], "swell_period": [4.9, 5.1, 6.15, 7.55, 8.3, 7.7, 6.5, 5.85, 6.4, 7.45, 8.3, 8.55, 8.55, 8.45, 8.2, 7.85, 7.6, 7.65, 7.8, 8.0, 8.15, 8.3, 8.45, 8.6], "swell_direction": [183, 183, 186, 190, 193, 238, 283, 328, 281, 234, 187, 189, 190, 192, 191, 189, 188, 187, 187, 186, 187, 187, 188, 190], "sunrise": "2026-12-21T05:44", "sunset": "2026-12-21T20:53"}
+{"times": ["2026-12-21T00:00", "2026-12-21T01:00", "2026-12-21T02:00", "2026-12-21T03:00", "2026-12-21T04:00", "2026-12-21T05:00", "2026-12-21T06:00", "2026-12-21T07:00", "2026-12-21T08:00", "2026-12-21T09:00", "2026-12-21T10:00", "2026-12-21T11:00", "2026-12-21T12:00", "2026-12-21T13:00", "2026-12-21T14:00", "2026-12-21T15:00", "2026-12-21T16:00", "2026-12-21T17:00", "2026-12-21T18:00", "2026-12-21T19:00", "2026-12-21T20:00", "2026-12-21T21:00", "2026-12-21T22:00", "2026-12-21T23:00"], "rain": [0.0, 0.0, 0.0, 0.1, 0.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "rain_probability": [0, 2, 20, 43, 55, 43, 20, 2, 0, 0, 2, 6, 11, 16, 23, 31, 33, 25, 11, 2, 2, 7, 12, 18], "wind_speed": [38.5, 39.9, 34.9, 33.8, 34.6, 31.7, 28.0, 25.3, 25.1, 22.7, 23.4, 24.4, 18.3, 17.4, 9.8, 4.8, 6.9, 5.4, 2.2, 17.5, 27.5, 21.3, 13.0, 15.3], "wind_direction": [301, 307, 319, 323, 319, 321, 313, 291, 287, 274, 236, 172, 147, 133, 150, 153, 175, 165, 261, 320, 306, 316, 299, 204], "swell_height": [0.66, 0.58, 0.58, 0.58, 0.58, 0.68, 0.76, 0.86, 0.84, 0.8, 0.78, 0.84, 0.88, 0.94, 1.02, 1.1, 1.18, 1.26, 1.36, 1.44, 1.56, 1.66, 1.78, 1.72], "swell_period": [4.9, 5.1, 6.15, 7.55, 8.3, 7.7, 6.5, 5.85, 6.4, 7.45, 8.3, 8.55, 8.55, 8.45, 8.2, 7.85, 7.6, 7.65, 7.8, 8.0, 8.15, 8.3, 8.45, 8.6], "swell_direction": [183, 183, 186, 190, 193, 238, 283, 328, 281, 234, 187, 189, 190, 192, 191, 189, 188, 187, 187, 186, 187, 187, 188, 190], "sunrise": "2026-12-21T05:44", "sunset": "2026-12-21T20:53"}
 </script>
 
 
@@ -316,7 +416,7 @@ const forecast = JSON.parse(
 
 
 // ============================================================
-// CHART HELPERS
+// HELPERS
 // ============================================================
 
 function compassDirection(degrees) {
@@ -330,49 +430,80 @@ function compassDirection(degrees) {
         "S", "SW", "W", "NW"
     ];
 
-    const index = Math.round(degrees / 45) % 8;
-
-    return directions[index];
-}
-
-
-function directionArrow(degrees) {
-
-    if (degrees === null || degrees === undefined) {
-        return "";
-    }
-
-    // Meteorological directions indicate where wind comes FROM.
-    // Rotate the arrow to show where it travels TO.
-
-    const arrows = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"];
-
-    const index = Math.round(
-        ((degrees + 180) % 360) / 45
-    ) % 8;
-
-    return arrows[index];
+    return directions[
+        Math.round(degrees / 45) % 8
+    ];
 }
 
 
 function formatHour(time) {
-
     return time.slice(11, 16);
 }
 
 
-function formatValue(value, unit) {
+const labels = forecast.times.map(formatHour);
 
-    if (value === null || value === undefined) {
-        return "N/A";
-    }
+const textColor = "#cbd5e1";
+const gridColor = "rgba(148, 163, 184, 0.15)";
 
-    return value + " " + unit;
+
+// ============================================================
+// SHARED OPTIONS
+// ============================================================
+
+function baseOptions() {
+
+    return {
+
+        responsive: true,
+        maintainAspectRatio: false,
+
+        interaction: {
+            mode: "index",
+            intersect: false
+        },
+
+        plugins: {
+
+            legend: {
+                labels: {
+                    color: textColor,
+                    usePointStyle: true
+                }
+            },
+
+            tooltip: {
+                backgroundColor: "#0f172a",
+                titleColor: "#f8fafc",
+                bodyColor: "#e2e8f0",
+                borderColor: "#475569",
+                borderWidth: 1
+            }
+
+        },
+
+        scales: {
+
+            x: {
+                ticks: {
+                    color: textColor,
+                    maxTicksLimit: 9,
+                    maxRotation: 0
+                },
+
+                grid: {
+                    color: gridColor
+                }
+            }
+
+        }
+
+    };
 }
 
 
 // ============================================================
-// DAYLIGHT HIGHLIGHTING
+// DAYLIGHT BACKGROUND
 // ============================================================
 
 const daylightPlugin = {
@@ -391,16 +522,17 @@ const daylightPlugin = {
             return;
         }
 
-        const sunrise = forecast.sunrise;
-        const sunset = forecast.sunset;
-
         const sunriseIndex = times.findIndex(
-            t => t >= sunrise
+            t => t >= forecast.sunrise
         );
 
         const sunsetIndex = times.findIndex(
-            t => t >= sunset
+            t => t >= forecast.sunset
         );
+
+        if (sunriseIndex < 0) {
+            return;
+        }
 
         const xScale = chart.scales.x;
         const area = chart.chartArea;
@@ -410,16 +542,13 @@ const daylightPlugin = {
             return;
         }
 
-        const startIndex = sunriseIndex < 0
-            ? times.length - 1
-            : sunriseIndex;
+        const startX = xScale.getPixelForValue(
+            sunriseIndex
+        );
 
-        const endIndex = sunsetIndex < 0
-            ? times.length - 1
-            : sunsetIndex;
-
-        const startX = xScale.getPixelForValue(startIndex);
-        const endX = xScale.getPixelForValue(endIndex);
+        const endX = sunsetIndex < 0
+            ? area.right
+            : xScale.getPixelForValue(sunsetIndex);
 
         ctx.save();
 
@@ -434,252 +563,170 @@ const daylightPlugin = {
 
         ctx.restore();
     }
+
 };
 
 
 // ============================================================
-// SHARED CHART SETTINGS
+// COMBINED SURF CHART
 // ============================================================
 
-const labels = forecast.times.map(formatHour);
+const surfOptions = baseOptions();
 
-const textColor = "#cbd5e1";
-const gridColor = "rgba(148, 163, 184, 0.15)";
+surfOptions.scales.wind = {
 
-const commonOptions = {
+    type: "linear",
+    position: "left",
+    beginAtZero: true,
 
-    responsive: true,
-    maintainAspectRatio: false,
-
-    interaction: {
-        mode: "index",
-        intersect: false
+    title: {
+        display: true,
+        text: "Wind speed (km/h)",
+        color: "#38bdf8"
     },
 
-    plugins: {
-
-        legend: {
-            labels: {
-                color: textColor,
-                usePointStyle: true
-            }
-        },
-
-        tooltip: {
-            backgroundColor: "#0f172a",
-            titleColor: "#f8fafc",
-            bodyColor: "#e2e8f0",
-            borderColor: "#475569",
-            borderWidth: 1
-        }
-
+    ticks: {
+        color: "#38bdf8"
     },
 
-    scales: {
+    grid: {
+        color: gridColor
+    }
+};
 
-        x: {
-            ticks: {
-                color: textColor,
-                maxTicksLimit: 9,
-                maxRotation: 0
-            },
+surfOptions.scales.swell = {
 
-            grid: {
-                color: gridColor
-            }
-        },
+    type: "linear",
+    position: "right",
+    beginAtZero: true,
 
-        y: {
-            beginAtZero: true,
+    title: {
+        display: true,
+        text: "Swell height (m)",
+        color: "#34d399"
+    },
 
-            ticks: {
-                color: textColor
-            },
+    ticks: {
+        color: "#34d399"
+    },
 
-            grid: {
-                color: gridColor
-            }
+    grid: {
+        drawOnChartArea: false
+    }
+};
+
+surfOptions.scales.period = {
+
+    type: "linear",
+    position: "right",
+    beginAtZero: true,
+
+    display: false,
+
+    grid: {
+        drawOnChartArea: false
+    }
+};
+
+surfOptions.plugins.tooltip.callbacks = {
+
+    afterBody: function(items) {
+
+        if (!items.length) {
+            return "";
         }
 
+        const i = items[0].dataIndex;
+
+        return [
+            "Wind direction: " +
+            compassDirection(
+                forecast.wind_direction[i]
+            ),
+
+            "Swell direction: " +
+            compassDirection(
+                forecast.swell_direction[i]
+            )
+        ];
     }
 
 };
 
 
-// ============================================================
-// WIND CHART
-// ============================================================
+const hasSurfData = forecast.wind_speed.some(
+    v => v !== null && v !== undefined
+) || forecast.swell_height.some(
+    v => v !== null && v !== undefined
+);
 
-if (forecast.times.length > 0) {
-
-    const windOptions = structuredClone(commonOptions);
-
-    windOptions.scales.y.title = {
-        display: true,
-        text: "Wind speed (km/h)",
-        color: textColor
-    };
-
-    windOptions.plugins.tooltip.callbacks = {
-
-        afterBody: function(items) {
-
-            if (!items.length) {
-                return "";
-            }
-
-            const index = items[0].dataIndex;
-
-            const direction = forecast.wind_direction[index];
-
-            return (
-                "Direction: " +
-                compassDirection(direction) +
-                " (" + (direction ?? "N/A") + "°)"
-            );
-        }
-
-    };
+if (typeof Chart !== "undefined" && labels.length && hasSurfData) {
 
     new Chart(
-        document.getElementById("windChart"),
+        document.getElementById("surfChart"),
         {
             type: "line",
 
             data: {
+
                 labels: labels,
 
                 datasets: [
+
                     {
-                        label: "Wind speed (km/h)",
+                        label: "Wind (km/h)",
 
                         data: forecast.wind_speed,
 
+                        yAxisID: "wind",
+
                         borderColor: "#38bdf8",
-                        backgroundColor: "rgba(56, 189, 248, 0.15)",
+                        backgroundColor: "#38bdf8",
 
                         borderWidth: 2,
                         tension: 0.3,
 
-                        fill: true,
-
-                        pointRadius: 3,
-                        pointHoverRadius: 6,
-
-                        spanGaps: false
-                    }
-                ]
-            },
-
-            options: windOptions,
-
-            plugins: [daylightPlugin]
-        }
-    );
-
-
-    // ========================================================
-    // SWELL CHART
-    // ========================================================
-
-    const swellOptions = structuredClone(commonOptions);
-
-    swellOptions.scales.y.title = {
-        display: true,
-        text: "Swell height (m)",
-        color: "#34d399"
-    };
-
-    swellOptions.scales.y1 = {
-
-        type: "linear",
-        display: true,
-        position: "right",
-        beginAtZero: true,
-
-        title: {
-            display: true,
-            text: "Period (seconds)",
-            color: "#fbbf24"
-        },
-
-        ticks: {
-            color: "#fbbf24"
-        },
-
-        grid: {
-            drawOnChartArea: false
-        }
-
-    };
-
-    swellOptions.plugins.tooltip.callbacks = {
-
-        afterBody: function(items) {
-
-            if (!items.length) {
-                return "";
-            }
-
-            const index = items[0].dataIndex;
-
-            const direction = forecast.swell_direction[index];
-
-            return (
-                "Swell direction: " +
-                compassDirection(direction) +
-                " (" + (direction ?? "N/A") + "°)"
-            );
-        }
-
-    };
-
-    new Chart(
-        document.getElementById("swellChart"),
-        {
-            type: "line",
-
-            data: {
-                labels: labels,
-
-                datasets: [
-
-                    {
-                        label: "Swell height (m)",
-
-                        data: forecast.swell_height,
-
-                        yAxisID: "y",
-
-                        borderColor: "#34d399",
-                        backgroundColor: "rgba(52, 211, 153, 0.12)",
-
-                        borderWidth: 2,
-                        tension: 0.3,
-
-                        fill: true,
-
-                        pointRadius: 3,
+                        pointRadius: 2,
                         pointHoverRadius: 6,
 
                         spanGaps: false
                     },
 
                     {
-                        label: "Swell period (s)",
+                        label: "Swell (m)",
 
-                        data: forecast.swell_period,
+                        data: forecast.swell_height,
 
-                        yAxisID: "y1",
+                        yAxisID: "swell",
 
-                        borderColor: "#fbbf24",
+                        borderColor: "#34d399",
+                        backgroundColor: "#34d399",
 
                         borderWidth: 2,
                         tension: 0.3,
 
+                        pointRadius: 2,
+                        pointHoverRadius: 6,
+
+                        spanGaps: false
+                    },
+
+                    {
+                        label: "Period (s)",
+
+                        data: forecast.swell_period,
+
+                        yAxisID: "period",
+
+                        borderColor: "#fbbf24",
+                        backgroundColor: "#fbbf24",
+
+                        borderWidth: 2,
                         borderDash: [5, 4],
 
-                        pointRadius: 3,
+                        tension: 0.3,
+
+                        pointRadius: 2,
                         pointHoverRadius: 6,
 
                         spanGaps: false
@@ -688,7 +735,7 @@ if (forecast.times.length > 0) {
                 ]
             },
 
-            options: swellOptions,
+            options: surfOptions,
 
             plugins: [daylightPlugin]
         }
@@ -696,15 +743,131 @@ if (forecast.times.length > 0) {
 
 } else {
 
-    document.querySelectorAll(".chart-container").forEach(
-        container => {
+    document.getElementById("surfChart").replaceWith(
+        document.createTextNode(
+            "Surf chart unavailable."
+        )
+    );
 
-            container.innerHTML =
-                "<p class='chart-error'>" +
-                "Hourly forecast data is currently unavailable." +
-                "</p>";
+}
 
+
+// ============================================================
+// WELLINGTON RAIN CHART
+// ============================================================
+
+const rainOptions = baseOptions();
+
+rainOptions.scales.rain = {
+
+    type: "linear",
+    position: "left",
+    beginAtZero: true,
+
+    title: {
+        display: true,
+        text: "Rainfall (mm)",
+        color: "#38bdf8"
+    },
+
+    ticks: {
+        color: "#38bdf8"
+    },
+
+    grid: {
+        color: gridColor
+    }
+};
+
+rainOptions.scales.probability = {
+
+    type: "linear",
+    position: "right",
+
+    min: 0,
+    max: 100,
+
+    title: {
+        display: true,
+        text: "Rain probability (%)",
+        color: "#fbbf24"
+    },
+
+    ticks: {
+        color: "#fbbf24"
+    },
+
+    grid: {
+        drawOnChartArea: false
+    }
+};
+
+
+if (typeof Chart !== "undefined" && labels.length && forecast.rain.length) {
+
+    new Chart(
+        document.getElementById("rainChart"),
+        {
+            data: {
+
+                labels: labels,
+
+                datasets: [
+
+                    {
+                        type: "bar",
+
+                        label: "Rainfall (mm)",
+
+                        data: forecast.rain,
+
+                        yAxisID: "rain",
+
+                        backgroundColor:
+                            "rgba(56, 189, 248, 0.65)",
+
+                        borderColor: "#38bdf8",
+                        borderWidth: 1,
+
+                        borderRadius: 3
+                    },
+
+                    {
+                        type: "line",
+
+                        label: "Rain probability (%)",
+
+                        data: forecast.rain_probability,
+
+                        yAxisID: "probability",
+
+                        borderColor: "#fbbf24",
+                        backgroundColor: "#fbbf24",
+
+                        borderWidth: 2,
+                        tension: 0.3,
+
+                        pointRadius: 2,
+                        pointHoverRadius: 6,
+
+                        spanGaps: false
+                    }
+
+                ]
+            },
+
+            options: rainOptions,
+
+            plugins: [daylightPlugin]
         }
+    );
+
+} else {
+
+    document.getElementById("rainChart").replaceWith(
+        document.createTextNode(
+            "Rain forecast unavailable."
+        )
     );
 
 }
