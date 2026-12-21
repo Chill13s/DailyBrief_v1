@@ -12,25 +12,22 @@ import requests
 # CONFIGURATION
 # ============================================================
 
-# Wellington CBD weather
+# Wellington CBD
 WEATHER_LAT = -41.2865
 WEATHER_LON = 174.7762
 
-# Lyall Bay surf (nearshore reference coordinates)
+# Lyall Bay
 SURF_LAT = -41.3330
 SURF_LON = 174.7990
 
-# Metlink bus stop
+# Metlink
 STOP_ID = "7718"
 
-# Timezone
 TIMEZONE = "Pacific/Auckland"
 
-# API endpoints
 WEATHER_API = "https://api.open-meteo.com/v1/forecast"
 MARINE_API = "https://marine-api.open-meteo.com/v1/marine"
 METLINK_API = "https://api.opendata.metlink.org.nz/v1/stop-predictions"
-RNZ_RSS = "https://www.rnz.co.nz/rss/national.xml"
 
 REQ_HEADERS = {
     "User-Agent": "DailyBriefDashboard/1.0"
@@ -42,7 +39,6 @@ REQ_HEADERS = {
 # ============================================================
 
 def compass_direction(degrees):
-    """Convert degrees to an eight-point compass direction."""
 
     if degrees is None:
         return "N/A"
@@ -52,13 +48,10 @@ def compass_direction(degrees):
         "S", "SW", "W", "NW"
     ]
 
-    index = round(float(degrees) / 45) % 8
-
-    return directions[index]
+    return directions[round(float(degrees) / 45) % 8]
 
 
 def safe_value(value, suffix=""):
-    """Format values safely when forecast data is missing."""
 
     if value is None:
         return "N/A"
@@ -67,18 +60,13 @@ def safe_value(value, suffix=""):
 
 
 def first_value(data, key):
-    """Return the first available value from a forecast series."""
 
     values = data.get(key, [])
 
-    if not values:
-        return None
-
-    return values[0]
+    return values[0] if values else None
 
 
 def get_json(url, params):
-    """Request JSON from an API with useful error reporting."""
 
     response = requests.get(
         url,
@@ -92,29 +80,36 @@ def get_json(url, params):
     return response.json()
 
 
+def hourly_value(data, key, index):
+
+    values = data.get(key, [])
+
+    if index >= len(values):
+        return None
+
+    return values[index]
+
+
 # ============================================================
-# METLINK BUS DEPARTURES
+# BUS DEPARTURES
 # ============================================================
 
 def get_buses():
 
     try:
-        api_key = os.environ["METLINK_API_KEY"]
 
         headers = {
             "accept": "application/json",
-            "x-api-key": api_key
-        }
-
-        params = {
-            "stop_id": STOP_ID,
-            "limit": 10
+            "x-api-key": os.environ["METLINK_API_KEY"]
         }
 
         response = requests.get(
             METLINK_API,
             headers=headers,
-            params=params,
+            params={
+                "stop_id": STOP_ID,
+                "limit": 10
+            },
             timeout=15
         )
 
@@ -126,6 +121,8 @@ def get_buses():
             return "<li>No upcoming buses found.</li>"
 
         items = []
+
+        now = datetime.now(ZoneInfo(TIMEZONE))
 
         for d in departures:
 
@@ -147,27 +144,44 @@ def get_buses():
                 or ""
             )
 
-            # Convert ISO timestamp into Wellington local time.
             try:
+
                 departure_dt = datetime.fromisoformat(
                     raw_time.replace("Z", "+00:00")
                 )
 
-                if departure_dt.tzinfo is not None:
-                    departure_dt = departure_dt.astimezone(
-                        ZoneInfo(TIMEZONE)
+                if departure_dt.tzinfo is None:
+                    departure_dt = departure_dt.replace(
+                        tzinfo=ZoneInfo(TIMEZONE)
                     )
+
+                departure_dt = departure_dt.astimezone(
+                    ZoneInfo(TIMEZONE)
+                )
 
                 hhmm = departure_dt.strftime("%H:%M")
 
+                minutes = int(
+                    (departure_dt - now).total_seconds() // 60
+                )
+
+                if minutes < 0:
+                    countdown = "Due"
+                elif minutes == 0:
+                    countdown = "Now"
+                else:
+                    countdown = f"{minutes} min"
+
             except (ValueError, TypeError):
+
                 hhmm = "N/A"
+                countdown = ""
 
             items.append(
                 f"<li>"
-                f"<strong>{route}</strong>"
-                f" &rarr; {dest}"
-                f"<span class='badge'>{hhmm}</span>"
+                f"<span><strong>{route}</strong> &rarr; {dest}</span>"
+                f"<span class='badge'>{hhmm}"
+                f"<small>{countdown}</small></span>"
                 f"</li>"
             )
 
@@ -176,22 +190,24 @@ def get_buses():
     except Exception as e:
 
         return (
-            "<li>Error fetching bus times: "
+            "<li>Error fetching buses: "
             f"{html.escape(str(e))}</li>"
         )
 
 
 # ============================================================
-# WEATHER AND SURF FORECAST
+# WEATHER AND SURF
 # ============================================================
 
-def get_weather_and_surf():
+def get_forecasts():
 
     weather_html = ""
     surf_html = ""
 
     chart_data = {
         "times": [],
+        "rain": [],
+        "rain_probability": [],
         "wind_speed": [],
         "wind_direction": [],
         "swell_height": [],
@@ -202,7 +218,7 @@ def get_weather_and_surf():
     }
 
     # --------------------------------------------------------
-    # WELLINGTON CBD WEATHER
+    # WELLINGTON CBD
     # --------------------------------------------------------
 
     try:
@@ -210,6 +226,7 @@ def get_weather_and_surf():
         weather_params = {
             "latitude": WEATHER_LAT,
             "longitude": WEATHER_LON,
+
             "daily": (
                 "temperature_2m_max,"
                 "temperature_2m_min,"
@@ -218,6 +235,12 @@ def get_weather_and_surf():
                 "sunrise,"
                 "sunset"
             ),
+
+            "hourly": (
+                "precipitation,"
+                "precipitation_probability"
+            ),
+
             "timezone": TIMEZONE,
             "forecast_days": 1
         }
@@ -228,14 +251,36 @@ def get_weather_and_surf():
         )
 
         w = weather_data["daily"]
+        wh = weather_data["hourly"]
 
-        chart_data["sunrise"] = first_value(w, "sunrise")
-        chart_data["sunset"] = first_value(w, "sunset")
+        chart_data["times"] = wh.get("time", [])
+
+        chart_data["rain"] = wh.get(
+            "precipitation", []
+        )
+
+        chart_data["rain_probability"] = wh.get(
+            "precipitation_probability", []
+        )
+
+        chart_data["sunrise"] = first_value(
+            w, "sunrise"
+        )
+
+        chart_data["sunset"] = first_value(
+            w, "sunset"
+        )
+
+        sunrise = chart_data["sunrise"]
+        sunset = chart_data["sunset"]
+
+        sunrise_text = sunrise[11:16] if sunrise else "N/A"
+        sunset_text = sunset[11:16] if sunset else "N/A"
 
         weather_html = (
             "<p><strong>Location:</strong> Wellington CBD</p>"
 
-            f"<p><strong>Temp:</strong> "
+            f"<p><strong>Temperature:</strong> "
             f"{safe_value(first_value(w, 'temperature_2m_min'), '°C')}"
             " to "
             f"{safe_value(first_value(w, 'temperature_2m_max'), '°C')}"
@@ -248,6 +293,9 @@ def get_weather_and_surf():
             f"<p><strong>Max Wind:</strong> "
             f"{safe_value(first_value(w, 'wind_speed_10m_max'), ' km/h')}"
             "</p>"
+
+            f"<p><strong>Sunrise:</strong> {sunrise_text}</p>"
+            f"<p><strong>Sunset:</strong> {sunset_text}</p>"
         )
 
     except Exception as e:
@@ -258,7 +306,7 @@ def get_weather_and_surf():
         )
 
     # --------------------------------------------------------
-    # LYALL BAY MARINE FORECAST
+    # LYALL BAY MARINE
     # --------------------------------------------------------
 
     marine_daily = {}
@@ -298,12 +346,12 @@ def get_weather_and_surf():
     except Exception as e:
 
         surf_html = (
-            "<p>Error loading Lyall Bay marine forecast: "
+            "<p>Error loading marine forecast: "
             f"{html.escape(str(e))}</p>"
         )
 
     # --------------------------------------------------------
-    # LYALL BAY WIND FORECAST
+    # LYALL BAY WIND
     # --------------------------------------------------------
 
     wind_daily = {}
@@ -339,11 +387,8 @@ def get_weather_and_surf():
 
     except Exception as e:
 
-        if surf_html:
-            surf_html += "<br>"
-
         surf_html += (
-            "<p>Error loading Lyall Bay wind: "
+            "<p>Error loading wind forecast: "
             f"{html.escape(str(e))}</p>"
         )
 
@@ -353,21 +398,21 @@ def get_weather_and_surf():
 
     if marine_daily:
 
-        swell_direction = compass_direction(
+        swell_dir = compass_direction(
             first_value(
                 marine_daily,
                 "swell_wave_direction_dominant"
             )
         )
 
-        wind_direction = compass_direction(
+        wind_dir = compass_direction(
             first_value(
                 wind_daily,
                 "wind_direction_10m_dominant"
             )
         )
 
-        surf_summary = (
+        summary = (
             "<p><strong>Location:</strong> Lyall Bay</p>"
 
             f"<p><strong>Max Wave:</strong> "
@@ -380,82 +425,46 @@ def get_weather_and_surf():
             f"{safe_value(first_value(marine_daily, 'swell_wave_period_max'), 's')}"
             "</p>"
 
-            f"<p><strong>Swell Direction:</strong> "
-            f"{swell_direction}</p>"
+            f"<p><strong>Swell Direction:</strong> {swell_dir}</p>"
 
-            f"<p><strong>Wind:</strong> "
-            f"{wind_direction} @ "
+            f"<p><strong>Wind:</strong> {wind_dir} @ "
             f"{safe_value(first_value(wind_daily, 'wind_speed_10m_max'), ' km/h')}"
             " (max)</p>"
         )
 
-        surf_html = surf_summary + surf_html
+        surf_html = summary + surf_html
 
     # --------------------------------------------------------
-    # PREPARE HOURLY CHART DATA
+    # ALIGN HOURLY DATA
     # --------------------------------------------------------
-
-    # Match forecasts by their local hourly timestamps.
-    # This avoids misalignment if an API returns missing hours.
 
     if marine_hourly and wind_hourly:
 
-        marine_times = marine_hourly.get("time", [])
-        wind_times = wind_hourly.get("time", [])
-
         marine_lookup = {
-            time: i
-            for i, time in enumerate(marine_times)
+            t: i
+            for i, t in enumerate(
+                marine_hourly.get("time", [])
+            )
         }
 
         wind_lookup = {
-            time: i
-            for i, time in enumerate(wind_times)
+            t: i
+            for i, t in enumerate(
+                wind_hourly.get("time", [])
+            )
         }
 
-        common_times = [
-            time
-            for time in wind_times
-            if time in marine_lookup
-        ]
+        for time in chart_data["times"]:
 
-        def hourly_value(data, key, index):
-            values = data.get(key, [])
-
-            if index >= len(values):
-                return None
-
-            return values[index]
-
-        for time in common_times:
-
-            mi = marine_lookup[time]
-            wi = wind_lookup[time]
-
-            chart_data["times"].append(time)
-
-            chart_data["wind_speed"].append(
-                hourly_value(
-                    wind_hourly,
-                    "wind_speed_10m",
-                    wi
-                )
-            )
-
-            chart_data["wind_direction"].append(
-                hourly_value(
-                    wind_hourly,
-                    "wind_direction_10m",
-                    wi
-                )
-            )
+            mi = marine_lookup.get(time)
+            wi = wind_lookup.get(time)
 
             chart_data["swell_height"].append(
                 hourly_value(
                     marine_hourly,
                     "swell_wave_height",
                     mi
-                )
+                ) if mi is not None else None
             )
 
             chart_data["swell_period"].append(
@@ -463,7 +472,7 @@ def get_weather_and_surf():
                     marine_hourly,
                     "swell_wave_period",
                     mi
-                )
+                ) if mi is not None else None
             )
 
             chart_data["swell_direction"].append(
@@ -471,89 +480,51 @@ def get_weather_and_surf():
                     marine_hourly,
                     "swell_wave_direction",
                     mi
-                )
+                ) if mi is not None else None
+            )
+
+            chart_data["wind_speed"].append(
+                hourly_value(
+                    wind_hourly,
+                    "wind_speed_10m",
+                    wi
+                ) if wi is not None else None
+            )
+
+            chart_data["wind_direction"].append(
+                hourly_value(
+                    wind_hourly,
+                    "wind_direction_10m",
+                    wi
+                ) if wi is not None else None
             )
 
     return weather_html, surf_html, chart_data
 
 
 # ============================================================
-# RNZ NEWS
-# ============================================================
-
-def get_news():
-
-    try:
-
-        response = requests.get(
-            RNZ_RSS,
-            headers=REQ_HEADERS,
-            timeout=15
-        )
-
-        response.raise_for_status()
-
-        root = ET.fromstring(response.content)
-
-        items = root.findall("./channel/item")[:5]
-
-        news_list = []
-
-        for item in items:
-
-            title = html.escape(
-                item.findtext("title", default="")
-            )
-
-            link = html.escape(
-                item.findtext("link", default="#"),
-                quote=True
-            )
-
-            news_list.append(
-                f"<li>"
-                f"<a href='{link}' target='_blank' rel='noopener noreferrer'>"
-                f"{title}"
-                f"</a>"
-                f"</li>"
-            )
-
-        if not news_list:
-            return "<li>No headlines available.</li>"
-
-        return "\n".join(news_list)
-
-    except Exception as e:
-
-        return (
-            "<li>Error fetching news: "
-            f"{html.escape(str(e))}</li>"
-        )
-
-
-# ============================================================
-# BUILD DASHBOARD
+# DASHBOARD
 # ============================================================
 
 def build_html():
 
-    now_nz = datetime.now(
+    now = datetime.now(
         ZoneInfo(TIMEZONE)
-    ).strftime("%a %d %b %Y, %I:%M %p NZT")
+    )
+
+    updated = now.strftime(
+        "%a %d %b %Y, %I:%M %p NZT"
+    )
 
     buses = get_buses()
 
-    weather, surf, chart_data = get_weather_and_surf()
+    weather, surf, chart_data = get_forecasts()
 
-    news = get_news()
-
-    # Escape JSON safely for embedding in HTML.
-    chart_json = json.dumps(chart_data).replace(
-        "<", "\\u003c"
-    ).replace(
-        ">", "\\u003e"
-    ).replace(
-        "&", "\\u0026"
+    chart_json = (
+        json.dumps(chart_data)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
     )
 
     page = """<!DOCTYPE html>
@@ -566,7 +537,7 @@ def build_html():
 <meta name="viewport"
 content="width=device-width, initial-scale=1.0">
 
-<title>Daily Briefing Dashboard</title>
+<title>Morning Dashboard</title>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 
@@ -588,7 +559,7 @@ body {
 }
 
 .container {
-    max-width: 1000px;
+    max-width: 1050px;
     margin: 0 auto;
 }
 
@@ -607,7 +578,7 @@ header {
 
 h1 {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: 1.6rem;
 }
 
 .updated {
@@ -627,9 +598,8 @@ h1 {
 
 .card {
     background: #1e293b;
-
     border-radius: 10px;
-    padding: 16px;
+    padding: 18px;
 
     border: 1px solid #334155;
 
@@ -643,7 +613,8 @@ h1 {
     color: #38bdf8;
 
     border-bottom: 1px solid #334155;
-    padding-bottom: 8px;
+
+    padding-bottom: 10px;
 }
 
 .card p {
@@ -658,7 +629,7 @@ ul {
 }
 
 li {
-    padding: 8px 0;
+    padding: 10px 0;
 
     border-bottom: 1px solid #334155;
 
@@ -666,7 +637,7 @@ li {
     justify-content: space-between;
     align-items: center;
 
-    gap: 8px;
+    gap: 10px;
 }
 
 li:last-child {
@@ -675,15 +646,23 @@ li:last-child {
 
 .badge {
     background: #0284c7;
-    color: #fff;
+    color: white;
 
-    padding: 2px 8px;
+    padding: 5px 9px;
     border-radius: 6px;
 
     font-weight: bold;
     font-size: 0.85rem;
 
     white-space: nowrap;
+    text-align: center;
+}
+
+.badge small {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: normal;
+    margin-top: 2px;
 }
 
 a {
@@ -699,25 +678,37 @@ a:hover {
 .chart-container {
     position: relative;
     width: 100%;
-    height: 300px;
+    height: 340px;
 }
 
 .chart-description {
     color: #94a3b8;
     font-size: 0.85rem;
-    margin-bottom: 15px;
 }
 
-.chart-error {
-    color: #fca5a5;
-    font-size: 0.9rem;
-}
-
-.forecast-note {
+.note {
     color: #94a3b8;
     font-size: 0.8rem;
     line-height: 1.5;
-    margin-top: 12px;
+}
+
+.link-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.quick-link {
+    display: block;
+    background: #334155;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+.quick-link:hover {
+    background: #475569;
 }
 
 @media (max-width: 600px) {
@@ -731,7 +722,7 @@ a:hover {
     }
 
     .chart-container {
-        height: 260px;
+        height: 300px;
     }
 
     h1 {
@@ -749,7 +740,7 @@ a:hover {
 
 <header>
 
-<h1>Morning Dashboard</h1>
+<h1>Good Morning ☀️</h1>
 
 <span class="updated">
 Updated: __UPDATED__
@@ -758,24 +749,28 @@ Updated: __UPDATED__
 </header>
 
 
-<!-- SUMMARY CARDS -->
+<!-- SUMMARY -->
 
 <div class="grid">
 
 <div class="card">
 
-<h2>Bus Stop __STOP_ID__</h2>
+<h2>🚌 Bus Stop __STOP_ID__</h2>
 
 <ul>
 __BUSES__
 </ul>
+
+<p class="note">
+Countdowns are calculated when the dashboard updates.
+</p>
 
 </div>
 
 
 <div class="card">
 
-<h2>Wellington Weather</h2>
+<h2>🌦️ Wellington Weather</h2>
 
 __WEATHER__
 
@@ -784,7 +779,7 @@ __WEATHER__
 
 <div class="card">
 
-<h2>Lyall Bay Surf</h2>
+<h2>🏄 Lyall Bay Surf</h2>
 
 __SURF__
 
@@ -793,57 +788,137 @@ __SURF__
 </div>
 
 
-<!-- WIND FORECAST -->
+<!-- COMBINED SURF GRAPH -->
 
 <div class="card">
 
-<h2>Lyall Bay | Wind Forecast</h2>
+<h2>Lyall Bay | Surf & Wind Forecast</h2>
 
 <p class="chart-description">
-Hourly wind speed (km/h). Hover or tap to see wind direction.
+Hourly wind speed, swell height and swell period.
+Hover or tap for directions and exact values.
 </p>
 
 <div class="chart-container">
-<canvas id="windChart"></canvas>
-</div>
+
+<canvas id="surfChart"></canvas>
 
 </div>
 
+<p class="note">
+Modelled conditions near Lyall Bay.
+Actual breaking waves may differ.
+</p>
 
-<!-- SWELL FORECAST -->
+</div>
+
+
+<!-- WELLINGTON RAIN GRAPH -->
 
 <div class="card">
 
-<h2>Lyall Bay | Swell Forecast</h2>
+<h2>Wellington | Hourly Rain Forecast</h2>
 
 <p class="chart-description">
-Hourly swell height (m) and swell period (seconds).
-Hover or tap to see swell direction.
+Expected hourly precipitation and probability of rain.
 </p>
 
 <div class="chart-container">
-<canvas id="swellChart"></canvas>
-</div>
 
-<p class="forecast-note">
-Forecasts represent modelled marine conditions near Lyall Bay.
-Actual breaking wave heights may differ.
-</p>
+<canvas id="rainChart"></canvas>
+
+</div>
 
 </div>
 
 
 <!-- NEWS -->
 
+<div class="grid">
+
 <div class="card">
 
-<h2>Top NZ Headlines (RNZ)</h2>
+<h2>📰 New Zealand News</h2>
 
-<ul>
-__NEWS__
-</ul>
+<p>
+Catch up on the latest national headlines.
+</p>
+
+<a class="quick-link"
+href="https://www.rnz.co.nz/news/national"
+target="_blank"
+rel="noopener noreferrer">
+RNZ National News ↗
+</a>
 
 </div>
+
+
+<div class="card">
+
+<h2>🌍 World News</h2>
+
+<p>
+International developments and global affairs.
+</p>
+
+<a class="quick-link"
+href="https://www.rnz.co.nz/news/world"
+target="_blank"
+rel="noopener noreferrer">
+RNZ World News ↗
+</a>
+
+</div>
+
+</div>
+
+
+<!-- PROFESSIONAL LINKS -->
+
+<div class="card">
+
+<h2>🚨 Emergency Management & Sector Updates</h2>
+
+<div class="link-grid">
+
+<a class="quick-link"
+href="https://www.civildefence.govt.nz/"
+target="_blank"
+rel="noopener noreferrer">
+NEMA / Civil Defence ↗
+</a>
+
+<a class="quick-link"
+href="https://www.civildefence.govt.nz/about/e-bulletin"
+target="_blank"
+rel="noopener noreferrer">
+NEMA e-Bulletin ↗
+</a>
+
+<a class="quick-link"
+href="https://www.metservice.com/warnings/home"
+target="_blank"
+rel="noopener noreferrer">
+MetService Warnings ↗
+</a>
+
+<a class="quick-link"
+href="https://www.geonet.org.nz/"
+target="_blank"
+rel="noopener noreferrer">
+GeoNet ↗
+</a>
+
+</div>
+
+<p class="note">
+These links lead to authoritative sources.
+They are not live operational alerts within this dashboard.
+</p>
+
+</div>
+
 
 </div>
 
@@ -861,7 +936,7 @@ const forecast = JSON.parse(
 
 
 // ============================================================
-// CHART HELPERS
+// HELPERS
 // ============================================================
 
 function compassDirection(degrees) {
@@ -875,49 +950,80 @@ function compassDirection(degrees) {
         "S", "SW", "W", "NW"
     ];
 
-    const index = Math.round(degrees / 45) % 8;
-
-    return directions[index];
-}
-
-
-function directionArrow(degrees) {
-
-    if (degrees === null || degrees === undefined) {
-        return "";
-    }
-
-    // Meteorological directions indicate where wind comes FROM.
-    // Rotate the arrow to show where it travels TO.
-
-    const arrows = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"];
-
-    const index = Math.round(
-        ((degrees + 180) % 360) / 45
-    ) % 8;
-
-    return arrows[index];
+    return directions[
+        Math.round(degrees / 45) % 8
+    ];
 }
 
 
 function formatHour(time) {
-
     return time.slice(11, 16);
 }
 
 
-function formatValue(value, unit) {
+const labels = forecast.times.map(formatHour);
 
-    if (value === null || value === undefined) {
-        return "N/A";
-    }
+const textColor = "#cbd5e1";
+const gridColor = "rgba(148, 163, 184, 0.15)";
 
-    return value + " " + unit;
+
+// ============================================================
+// SHARED OPTIONS
+// ============================================================
+
+function baseOptions() {
+
+    return {
+
+        responsive: true,
+        maintainAspectRatio: false,
+
+        interaction: {
+            mode: "index",
+            intersect: false
+        },
+
+        plugins: {
+
+            legend: {
+                labels: {
+                    color: textColor,
+                    usePointStyle: true
+                }
+            },
+
+            tooltip: {
+                backgroundColor: "#0f172a",
+                titleColor: "#f8fafc",
+                bodyColor: "#e2e8f0",
+                borderColor: "#475569",
+                borderWidth: 1
+            }
+
+        },
+
+        scales: {
+
+            x: {
+                ticks: {
+                    color: textColor,
+                    maxTicksLimit: 9,
+                    maxRotation: 0
+                },
+
+                grid: {
+                    color: gridColor
+                }
+            }
+
+        }
+
+    };
 }
 
 
 // ============================================================
-// DAYLIGHT HIGHLIGHTING
+// DAYLIGHT BACKGROUND
 // ============================================================
 
 const daylightPlugin = {
@@ -936,16 +1042,17 @@ const daylightPlugin = {
             return;
         }
 
-        const sunrise = forecast.sunrise;
-        const sunset = forecast.sunset;
-
         const sunriseIndex = times.findIndex(
-            t => t >= sunrise
+            t => t >= forecast.sunrise
         );
 
         const sunsetIndex = times.findIndex(
-            t => t >= sunset
+            t => t >= forecast.sunset
         );
+
+        if (sunriseIndex < 0) {
+            return;
+        }
 
         const xScale = chart.scales.x;
         const area = chart.chartArea;
@@ -955,16 +1062,13 @@ const daylightPlugin = {
             return;
         }
 
-        const startIndex = sunriseIndex < 0
-            ? times.length - 1
-            : sunriseIndex;
+        const startX = xScale.getPixelForValue(
+            sunriseIndex
+        );
 
-        const endIndex = sunsetIndex < 0
-            ? times.length - 1
-            : sunsetIndex;
-
-        const startX = xScale.getPixelForValue(startIndex);
-        const endX = xScale.getPixelForValue(endIndex);
+        const endX = sunsetIndex < 0
+            ? area.right
+            : xScale.getPixelForValue(sunsetIndex);
 
         ctx.save();
 
@@ -979,252 +1083,170 @@ const daylightPlugin = {
 
         ctx.restore();
     }
+
 };
 
 
 // ============================================================
-// SHARED CHART SETTINGS
+// COMBINED SURF CHART
 // ============================================================
 
-const labels = forecast.times.map(formatHour);
+const surfOptions = baseOptions();
 
-const textColor = "#cbd5e1";
-const gridColor = "rgba(148, 163, 184, 0.15)";
+surfOptions.scales.wind = {
 
-const commonOptions = {
+    type: "linear",
+    position: "left",
+    beginAtZero: true,
 
-    responsive: true,
-    maintainAspectRatio: false,
-
-    interaction: {
-        mode: "index",
-        intersect: false
+    title: {
+        display: true,
+        text: "Wind speed (km/h)",
+        color: "#38bdf8"
     },
 
-    plugins: {
-
-        legend: {
-            labels: {
-                color: textColor,
-                usePointStyle: true
-            }
-        },
-
-        tooltip: {
-            backgroundColor: "#0f172a",
-            titleColor: "#f8fafc",
-            bodyColor: "#e2e8f0",
-            borderColor: "#475569",
-            borderWidth: 1
-        }
-
+    ticks: {
+        color: "#38bdf8"
     },
 
-    scales: {
+    grid: {
+        color: gridColor
+    }
+};
 
-        x: {
-            ticks: {
-                color: textColor,
-                maxTicksLimit: 9,
-                maxRotation: 0
-            },
+surfOptions.scales.swell = {
 
-            grid: {
-                color: gridColor
-            }
-        },
+    type: "linear",
+    position: "right",
+    beginAtZero: true,
 
-        y: {
-            beginAtZero: true,
+    title: {
+        display: true,
+        text: "Swell height (m)",
+        color: "#34d399"
+    },
 
-            ticks: {
-                color: textColor
-            },
+    ticks: {
+        color: "#34d399"
+    },
 
-            grid: {
-                color: gridColor
-            }
+    grid: {
+        drawOnChartArea: false
+    }
+};
+
+surfOptions.scales.period = {
+
+    type: "linear",
+    position: "right",
+    beginAtZero: true,
+
+    display: false,
+
+    grid: {
+        drawOnChartArea: false
+    }
+};
+
+surfOptions.plugins.tooltip.callbacks = {
+
+    afterBody: function(items) {
+
+        if (!items.length) {
+            return "";
         }
 
+        const i = items[0].dataIndex;
+
+        return [
+            "Wind direction: " +
+            compassDirection(
+                forecast.wind_direction[i]
+            ),
+
+            "Swell direction: " +
+            compassDirection(
+                forecast.swell_direction[i]
+            )
+        ];
     }
 
 };
 
 
-// ============================================================
-// WIND CHART
-// ============================================================
+const hasSurfData = forecast.wind_speed.some(
+    v => v !== null && v !== undefined
+) || forecast.swell_height.some(
+    v => v !== null && v !== undefined
+);
 
-if (forecast.times.length > 0) {
-
-    const windOptions = structuredClone(commonOptions);
-
-    windOptions.scales.y.title = {
-        display: true,
-        text: "Wind speed (km/h)",
-        color: textColor
-    };
-
-    windOptions.plugins.tooltip.callbacks = {
-
-        afterBody: function(items) {
-
-            if (!items.length) {
-                return "";
-            }
-
-            const index = items[0].dataIndex;
-
-            const direction = forecast.wind_direction[index];
-
-            return (
-                "Direction: " +
-                compassDirection(direction) +
-                " (" + (direction ?? "N/A") + "°)"
-            );
-        }
-
-    };
+if (typeof Chart !== "undefined" && labels.length && hasSurfData) {
 
     new Chart(
-        document.getElementById("windChart"),
+        document.getElementById("surfChart"),
         {
             type: "line",
 
             data: {
+
                 labels: labels,
 
                 datasets: [
+
                     {
-                        label: "Wind speed (km/h)",
+                        label: "Wind (km/h)",
 
                         data: forecast.wind_speed,
 
+                        yAxisID: "wind",
+
                         borderColor: "#38bdf8",
-                        backgroundColor: "rgba(56, 189, 248, 0.15)",
+                        backgroundColor: "#38bdf8",
 
                         borderWidth: 2,
                         tension: 0.3,
 
-                        fill: true,
-
-                        pointRadius: 3,
-                        pointHoverRadius: 6,
-
-                        spanGaps: false
-                    }
-                ]
-            },
-
-            options: windOptions,
-
-            plugins: [daylightPlugin]
-        }
-    );
-
-
-    // ========================================================
-    // SWELL CHART
-    // ========================================================
-
-    const swellOptions = structuredClone(commonOptions);
-
-    swellOptions.scales.y.title = {
-        display: true,
-        text: "Swell height (m)",
-        color: "#34d399"
-    };
-
-    swellOptions.scales.y1 = {
-
-        type: "linear",
-        display: true,
-        position: "right",
-        beginAtZero: true,
-
-        title: {
-            display: true,
-            text: "Period (seconds)",
-            color: "#fbbf24"
-        },
-
-        ticks: {
-            color: "#fbbf24"
-        },
-
-        grid: {
-            drawOnChartArea: false
-        }
-
-    };
-
-    swellOptions.plugins.tooltip.callbacks = {
-
-        afterBody: function(items) {
-
-            if (!items.length) {
-                return "";
-            }
-
-            const index = items[0].dataIndex;
-
-            const direction = forecast.swell_direction[index];
-
-            return (
-                "Swell direction: " +
-                compassDirection(direction) +
-                " (" + (direction ?? "N/A") + "°)"
-            );
-        }
-
-    };
-
-    new Chart(
-        document.getElementById("swellChart"),
-        {
-            type: "line",
-
-            data: {
-                labels: labels,
-
-                datasets: [
-
-                    {
-                        label: "Swell height (m)",
-
-                        data: forecast.swell_height,
-
-                        yAxisID: "y",
-
-                        borderColor: "#34d399",
-                        backgroundColor: "rgba(52, 211, 153, 0.12)",
-
-                        borderWidth: 2,
-                        tension: 0.3,
-
-                        fill: true,
-
-                        pointRadius: 3,
+                        pointRadius: 2,
                         pointHoverRadius: 6,
 
                         spanGaps: false
                     },
 
                     {
-                        label: "Swell period (s)",
+                        label: "Swell (m)",
 
-                        data: forecast.swell_period,
+                        data: forecast.swell_height,
 
-                        yAxisID: "y1",
+                        yAxisID: "swell",
 
-                        borderColor: "#fbbf24",
+                        borderColor: "#34d399",
+                        backgroundColor: "#34d399",
 
                         borderWidth: 2,
                         tension: 0.3,
 
+                        pointRadius: 2,
+                        pointHoverRadius: 6,
+
+                        spanGaps: false
+                    },
+
+                    {
+                        label: "Period (s)",
+
+                        data: forecast.swell_period,
+
+                        yAxisID: "period",
+
+                        borderColor: "#fbbf24",
+                        backgroundColor: "#fbbf24",
+
+                        borderWidth: 2,
                         borderDash: [5, 4],
 
-                        pointRadius: 3,
+                        tension: 0.3,
+
+                        pointRadius: 2,
                         pointHoverRadius: 6,
 
                         spanGaps: false
@@ -1233,7 +1255,7 @@ if (forecast.times.length > 0) {
                 ]
             },
 
-            options: swellOptions,
+            options: surfOptions,
 
             plugins: [daylightPlugin]
         }
@@ -1241,15 +1263,131 @@ if (forecast.times.length > 0) {
 
 } else {
 
-    document.querySelectorAll(".chart-container").forEach(
-        container => {
+    document.getElementById("surfChart").replaceWith(
+        document.createTextNode(
+            "Surf chart unavailable."
+        )
+    );
 
-            container.innerHTML =
-                "<p class='chart-error'>" +
-                "Hourly forecast data is currently unavailable." +
-                "</p>";
+}
 
+
+// ============================================================
+// WELLINGTON RAIN CHART
+// ============================================================
+
+const rainOptions = baseOptions();
+
+rainOptions.scales.rain = {
+
+    type: "linear",
+    position: "left",
+    beginAtZero: true,
+
+    title: {
+        display: true,
+        text: "Rainfall (mm)",
+        color: "#38bdf8"
+    },
+
+    ticks: {
+        color: "#38bdf8"
+    },
+
+    grid: {
+        color: gridColor
+    }
+};
+
+rainOptions.scales.probability = {
+
+    type: "linear",
+    position: "right",
+
+    min: 0,
+    max: 100,
+
+    title: {
+        display: true,
+        text: "Rain probability (%)",
+        color: "#fbbf24"
+    },
+
+    ticks: {
+        color: "#fbbf24"
+    },
+
+    grid: {
+        drawOnChartArea: false
+    }
+};
+
+
+if (typeof Chart !== "undefined" && labels.length && forecast.rain.length) {
+
+    new Chart(
+        document.getElementById("rainChart"),
+        {
+            data: {
+
+                labels: labels,
+
+                datasets: [
+
+                    {
+                        type: "bar",
+
+                        label: "Rainfall (mm)",
+
+                        data: forecast.rain,
+
+                        yAxisID: "rain",
+
+                        backgroundColor:
+                            "rgba(56, 189, 248, 0.65)",
+
+                        borderColor: "#38bdf8",
+                        borderWidth: 1,
+
+                        borderRadius: 3
+                    },
+
+                    {
+                        type: "line",
+
+                        label: "Rain probability (%)",
+
+                        data: forecast.rain_probability,
+
+                        yAxisID: "probability",
+
+                        borderColor: "#fbbf24",
+                        backgroundColor: "#fbbf24",
+
+                        borderWidth: 2,
+                        tension: 0.3,
+
+                        pointRadius: 2,
+                        pointHoverRadius: 6,
+
+                        spanGaps: false
+                    }
+
+                ]
+            },
+
+            options: rainOptions,
+
+            plugins: [daylightPlugin]
         }
+    );
+
+} else {
+
+    document.getElementById("rainChart").replaceWith(
+        document.createTextNode(
+            "Rain forecast unavailable."
+        )
     );
 
 }
@@ -1260,16 +1398,12 @@ if (forecast.times.length > 0) {
 </html>
 """
 
-    # Replace dashboard placeholders.
-    # This avoids escaping every CSS and JavaScript brace.
-
     replacements = {
-        "__UPDATED__": html.escape(now_nz),
+        "__UPDATED__": html.escape(updated),
         "__STOP_ID__": html.escape(STOP_ID),
         "__BUSES__": buses,
         "__WEATHER__": weather,
         "__SURF__": surf,
-        "__NEWS__": news,
         "__CHART_DATA__": chart_json
     }
 
