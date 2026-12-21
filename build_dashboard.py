@@ -8,18 +8,22 @@ import requests
 # Coordinates set to Lyall Bay / Wellington (update to your exact spot)
 LAT, LON = -41.328, 174.796
 STOP_ID = "7718"
+REQ_HEADERS = {"User-Agent": "DailyBriefDashboard/1.0"}
 
 def get_buses():
-    url = "https://metlink.org.nz"
+    url = "https://api.opendata.metlink.org.nz/v1/stop-predictions"
+    params = {
+        "stop_id": STOP_ID,
+        "limit": 5
+    }
     headers = {
         "accept": "application/json",
         "x-api-key": os.environ["METLINK_API_KEY"]
     }
-    params = {"stop_id": STOP_ID, "limit": 5}
     try:
-        res = requests.get(url, headers=headers, params=params, timeout=10)
-        res.raise_for_status()
-        departures = res.json().get("departures", [])
+        response = requests.get(url, headers=headers, params=params, timeout=10)
+        response.raise_for_status()
+        departures = response.json().get("departures", [])
         if not departures:
             return "<li>No upcoming buses found.</li>"
         items = []
@@ -43,7 +47,9 @@ def get_weather_and_surf():
             "timezone": "Pacific/Auckland",
             "forecast_days": 1
         }
-        w = requests.get(w_url, params=w_params, timeout=10).json()["daily"]
+        w_res = requests.get(w_url, params=w_params, headers=REQ_HEADERS, timeout=10)
+        w_res.raise_for_status()
+        w = w_res.json()["daily"]
 
         s_url = "https://open-meteo.com"
         s_params = {
@@ -53,7 +59,9 @@ def get_weather_and_surf():
             "timezone": "Pacific/Auckland",
             "forecast_days": 1
         }
-        s = requests.get(s_url, params=s_params, timeout=10).json()["daily"]
+        s_res = requests.get(s_url, params=s_params, headers=REQ_HEADERS, timeout=10)
+        s_res.raise_for_status()
+        s = s_res.json()["daily"]
 
         weather_html = (
             f"<p><strong>Temp:</strong> {w['temperature_2m_min'][0]}°C – {w['temperature_2m_max'][0]}°C</p>"
@@ -71,7 +79,7 @@ def get_weather_and_surf():
 
 def get_news():
     try:
-        res = requests.get("https://rnz.co.nz", timeout=10)
+        res = requests.get("https://rnz.co.nz", headers=REQ_HEADERS, timeout=10)
         res.raise_for_status()
         root = ET.fromstring(res.content)
         items = root.findall("./channel/item")[:5]
